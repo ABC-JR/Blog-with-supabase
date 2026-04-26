@@ -5,6 +5,19 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+
+configurations.all {
+    resolutionStrategy {
+        eachDependency {
+            if (requested.group == "org.jetbrains.kotlin" && requested.name.startsWith("kotlin-stdlib")) {
+                useVersion("1.8.0")
+            }
+        }
+    }
+}
+
+
+
 android {
     namespace = "com.example.first_video"
     compileSdk = flutter.compileSdkVersion

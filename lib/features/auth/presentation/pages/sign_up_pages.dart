@@ -1,18 +1,20 @@
 import 'package:first_video/core/theme/AppPallete.dart';
-import 'package:first_video/features/auth/presentation/bloc/auth_bloc.dart';
+
 import 'package:first_video/features/auth/presentation/widgets/my_button.dart';
 import 'package:first_video/features/auth/presentation/widgets/my_texfield.dart';
+import 'package:first_video/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class SignUpPages extends StatefulWidget {
+
+class SignUpPages extends ConsumerStatefulWidget {
   const SignUpPages({super.key});
 
   @override
-  State<SignUpPages> createState() => _SignUpPagesState();
+  ConsumerState<SignUpPages> createState() => _SignUpPagesState();
 }
 
-class _SignUpPagesState extends State<SignUpPages> {
+class _SignUpPagesState extends ConsumerState<SignUpPages> {
   final emailcontroller = TextEditingController();
   final passwordcontroller = TextEditingController();
   final namecontroller = TextEditingController();
@@ -29,28 +31,41 @@ class _SignUpPagesState extends State<SignUpPages> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = ref.watch(authViewmodelProvider.select((value) => value?.isLoading == true));
+
+
+    ref.listen(authViewmodelProvider, 
+    (_ , next){
+      next!.when(data: (data){
+        ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+           SnackBar(content: Text("Account created successfully"))
+        );
+      }, error: (error , st){
+          ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+           SnackBar(content: Text("Error : $error"))
+        );
+
+      }, loading: () {
+
+      });
+    });
+
+
+
     return Scaffold(
       appBar: AppBar(),
-      body: Padding(
+      body:
+      isLoading ? const Center(child: CircularProgressIndicator()) :
+
+      
+       Padding(
         padding: const EdgeInsets.all(15.0),
-        child: BlocConsumer<AuthBloc, AuthState>(
-          listener: (context, state) {
-            if(state is AuthError){
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.message))
-              );
-            }
-            if(state is AuthSuccess){
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text("Welcome ${state.user.name}"))
-              );
-            }
-            if(state is AuthLoading){
-               CircularProgressIndicator();
-            }
-          },
-          builder: (context, state) {
-            return Form(
+        child: 
+            Form(
               key: final_from_key,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -74,14 +89,12 @@ class _SignUpPagesState extends State<SignUpPages> {
                   ),
                   const SizedBox(height: 20),
                   MyButton(
-                    onTap: () {
-                      if (final_from_key.currentState!.validate()) {
-                        context.read<AuthBloc>().add(
-                          AuthInitialEvent(
-                            email: emailcontroller.text,
-                            password: passwordcontroller.text,
-                            name: namecontroller.text,
-                          ),
+                    onTap: () async {
+                       if (final_from_key.currentState!.validate()) {
+                        await ref.read(authViewmodelProvider.notifier).singUp(
+                          email: emailcontroller.text,
+                          password: passwordcontroller.text,
+                          name: namecontroller.text
                         );
                       }
                     },
@@ -111,9 +124,8 @@ class _SignUpPagesState extends State<SignUpPages> {
                   ),
                 ],
               ),
-            );
-          },
-        ),
+            )
+  
       ),
     );
   }

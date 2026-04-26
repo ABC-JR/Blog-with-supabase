@@ -13,6 +13,11 @@ class AppTheme {
         
       );
   static final darkthemode = ThemeData.dark().copyWith(
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
+      selectedItemColor: AppPallete.gradient2,
+      // unselectedItemColor: AppPallete.,
+      backgroundColor: AppPallete.backgroundColor,
+    ),
     scaffoldBackgroundColor: AppPallete.backgroundColor ,
     inputDecorationTheme: InputDecorationTheme(
       border: _borderinputdecoration(),
@@ -37,5 +42,7 @@ class AppTheme {
       
     )
   );
+
+
 }
 

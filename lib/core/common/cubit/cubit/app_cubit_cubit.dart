@@ -7,7 +7,7 @@ part 'app_cubit_state.dart';
 
 class AppCubitCubit extends Cubit<AppCubitState> {
   AppCubitCubit() : super(AppCubitInitial());
-  void updateUser(User user) {
+  void updateUser(User? user) {
     if(user == null){
       emit(AppCubitInitial());
     }else{

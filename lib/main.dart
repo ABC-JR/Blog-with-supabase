@@ -1,73 +1,65 @@
-import 'package:first_video/core/common/cubit/cubit/app_cubit_cubit.dart';
-import 'package:first_video/core/secret/app_secret.dart';
+
 import 'package:first_video/core/theme/theme.dart';
-import 'package:first_video/features/auth/initdepository.dart';
-import 'package:first_video/features/auth/presentation/bloc/auth_bloc.dart';
+
 import 'package:first_video/features/auth/presentation/pages/sign_in_pages.dart';
-import 'package:first_video/features/blog/presentation/bloc/blog_bloc.dart';
-import 'package:first_video/features/blog/presentation/pages/blog_page.dart';
+import 'package:first_video/features/auth/viewmodel/auth_viewmodel.dart';
+import 'package:first_video/features/home/view/pages/home_page.dart';
+
 
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:path_provider/path_provider.dart';
+
+
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final supbase = await Supabase.initialize(
-    url: AppSecret.supabaseUrl,
-    anonKey: AppSecret.supabaseAnnonKey,
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.ryanheise.bg_demo.channel.audio',
+    androidNotificationChannelName: 'Audio playback',
+    androidNotificationOngoing: true,
   );
+  
+  WidgetsFlutterBinding.ensureInitialized();
+  final dir = await getApplicationDocumentsDirectory();
+  Hive.init(dir.path);
+  await Hive.openBox('songsBox');
+  final container = ProviderContainer();
+  final notifier = container.read(authViewmodelProvider.notifier);
+  await notifier.initSharedPreferences();
+  final usermdeo = await notifier.getcurrenuser();
 
-  await initAuthModule();
-
+  print(usermdeo);
+  
   runApp(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (context) => servicelocator<AuthBloc>()),
-        BlocProvider(create: (context) => servicelocator<AppCubitCubit>()),
-        BlocProvider(create: (context) => servicelocator<BlogBloc>()),
-      ],
+    UncontrolledProviderScope(
       child: const MyApp(),
-    ),
+      container: container,
+    )
   );
 }
 
-class MyApp extends StatefulWidget {
+
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  // This widget is the root of your application.
-  @override
-  void initState() {
-    context.read<AuthBloc>().add(GetCurrentUserEvent());
-
-    super.initState();
-  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current_user = ref.watch(authViewmodelProvider);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Baglan project',
+      title: 'Spotify clone',
       theme: AppTheme.darkthemode,
-      home: BlocSelector<AppCubitCubit,AppCubitState ,  bool>(
-        selector: (state) {
-            return  state is AppLoggedInState;
-
-        },
-        builder: (context, state) {
-          if(state is AppLoggedInState){
-            return BlogPage();
-            
-            
-          }
-          return SignInPages();
-        },
-      ),
+      home: current_user?.maybeWhen(
+        data: (user) => HomePage(),
+        loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        error: (err, stack) => SignInPages(),
+        orElse: () => SignInPages(),
+      ) ?? SignInPages(),
     );
   }
 }
